@@ -155,4 +155,8 @@ dialog::backdrop { background: #251320a8; backdrop-filter: blur(2px); }
   .footer { min-height: 70px; font-size: 10px; }
   .dialog-body { padding: 18px; }
 }
+@media (max-width: 360px) {
+  .top-inner { gap: 8px; }
+  .top nav { gap: 7px; }
+}
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .button { transition: none; } }

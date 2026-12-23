@@ -129,8 +129,7 @@ function renderDirectory() {
 }
 
 function renderAccount() {
-  accountButton.hidden = preview;
-  accountButton.textContent = myProfile ? 'Իմ պրոֆիլը' : 'Մուտք';
+  accountButton.hidden = preview || Boolean(myProfile);
   for (const button of registerButtons) {
     button.firstChild.textContent = myProfile ? 'Իմ պրոֆիլը ' : 'Ստեղծել պրոֆիլ ';
   }
@@ -160,6 +159,7 @@ function updateContactField() {
 }
 
 function openEditor() {
+  if (saveButton.disabled) return;
   editorForm.reset();
   showError(editorError);
   document.querySelector('#editor-title').textContent = myProfile ? 'Իմ պրոֆիլը' : 'Ստեղծել պրոֆիլ';
@@ -211,14 +211,15 @@ function savePreview(profile) {
 }
 
 async function runForm(button, message, work) {
-  button.disabled = true;
+  const controls = button.form === editorForm ? [saveButton, toggleButton, signoutButton] : [button];
+  controls.forEach(control => { control.disabled = true; });
   showError(message);
   try {
     await work();
   } catch (error) {
     showError(message, error.message);
   } finally {
-    button.disabled = false;
+    controls.forEach(control => { control.disabled = false; });
   }
 }
 
@@ -256,12 +257,9 @@ toggleButton.addEventListener('click', () => {
 });
 
 accountButton.addEventListener('click', () => {
-  if (myProfile) openEditor();
-  else {
-    loginForm.reset();
-    showError(loginError);
-    loginDialog.showModal();
-  }
+  loginForm.reset();
+  showError(loginError);
+  loginDialog.showModal();
 });
 
 loginForm.addEventListener('submit', event => {
