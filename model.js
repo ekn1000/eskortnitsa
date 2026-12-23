@@ -38,9 +38,3 @@ export function normalizeProfile(input) {
 
   return { name, age, city, bio, contactType, contact, photo };
 }
-
-export function contactLink({ contactType, contact }) {
-  if (contactType === 'telegram' && telegramPattern.test(contact)) return `https://t.me/${contact}`;
-  if (contactType === 'email' && normalizeEmail(contact)) return `mailto:${encodeURIComponent(contact).replace('%40', '@')}`;
-  return '';
-}

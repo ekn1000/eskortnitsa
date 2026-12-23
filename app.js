@@ -1,12 +1,7 @@
-import { cities, contactLink, maxPhotoLength, normalizeProfile } from './model.js';
+import { cities, maxPhotoLength, normalizeProfile } from './model.js';
+import { demoProfiles } from './demo-profiles.js';
 
-const preview = document.querySelector('meta[name="eskortnitsa-mode"]').content === 'preview';
 const storageKey = 'eskortnitsa.preview.profile';
-const demoProfiles = [
-  { id: 'demo-1', name: 'Մարի', age: 25, city: 'Երևան', bio: 'Սիրում եմ երկար զրույցներ, ջազ ու քաղաքի երեկոյան լույսերը։', art: 'candlelight', demo: true },
-  { id: 'demo-2', name: 'Անահիտ', age: 28, city: 'Գյումրի', bio: 'Գնահատում եմ լավ հումորը, հանգիստ միջավայրն ու հետաքրքիր մարդկանց։', art: 'flowers', demo: true },
-  { id: 'demo-3', name: 'Լիլիթ', age: 24, city: 'Երևան', bio: 'Նոր ծանոթություններ, սուրճ ու զբոսանք քաղաքի սիրելի փողոցներով։', art: 'amber', demo: true },
-];
 
 const cards = document.querySelector('#cards');
 const empty = document.querySelector('#empty');
@@ -19,20 +14,12 @@ const editorDialog = document.querySelector('#editor-dialog');
 const editorForm = document.querySelector('#editor-form');
 const editorError = document.querySelector('#editor-error');
 const fields = editorForm.elements;
-const loginDialog = document.querySelector('#login-dialog');
-const loginForm = document.querySelector('#login-form');
-const loginError = document.querySelector('#login-error');
-const accountButton = document.querySelector('[data-account]');
 const registerButtons = document.querySelectorAll('[data-register]');
 const toast = document.querySelector('#toast');
-const signupFields = document.querySelector('#signup-fields');
 const saveButton = document.querySelector('#save-profile');
 const toggleButton = document.querySelector('#toggle-published');
-const signoutButton = document.querySelector('#signout');
 
-let profiles = [];
 let myProfile = null;
-let directoryError = '';
 let toastTimer;
 
 function element(tag, className = '', value = '') {
@@ -42,17 +29,6 @@ function element(tag, className = '', value = '') {
   return node;
 }
 
-async function request(path, method = 'GET', body) {
-  const response = await fetch(`./api/${path}`, {
-    method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  }).catch(() => { throw new Error('Կապի խնդիր։ Փորձիր նորից։'); });
-  const data = await response.json().catch(() => { throw new Error('Սերվերն այժմ հասանելի չէ։'); });
-  if (!response.ok) throw new Error(data.error || 'Գործողությունը չհաջողվեց։');
-  return data;
-}
-
 function notify(message) {
   clearTimeout(toastTimer);
   toast.textContent = message;
@@ -60,11 +36,13 @@ function notify(message) {
   toastTimer = setTimeout(() => { toast.hidden = true; }, 3400);
 }
 
-function cover(profile) {
+function cover(profile, eager = false) {
   const container = element('div', 'card-image');
   if (profile.photo || profile.art) {
     const image = element('img');
     image.alt = '';
+    image.loading = eager ? 'eager' : 'lazy';
+    image.decoding = 'async';
     image.src = profile.photo || `./assets/${profile.art}.webp`;
     container.append(image);
   } else {
@@ -90,19 +68,11 @@ function openProfile(profile) {
   heading.id = 'profile-title';
   details.append(heading, locationLine(profile.city), element('p', 'profile-bio', profile.bio));
 
-  const href = contactLink(profile);
-  if (href && !profile.demo) {
-    const action = element('a', 'button primary', profile.contactType === 'email' ? 'Գրել էլ․ նամակ' : 'Գրել Telegram-ով');
-    action.href = href;
-    if (profile.contactType === 'telegram') {
-      action.target = '_blank';
-      action.rel = 'noopener noreferrer';
-    }
-    details.append(action);
-  } else {
-    details.append(element('p', 'field-note', 'Սա օրինակ է։ Կոնտակտ չկա։'));
-  }
-  profileContent.replaceChildren(cover(profile), details);
+  const address = profile.sampleContact || (profile.contactType === 'email' ? profile.contact : `Telegram · @${profile.contact}`);
+  const contact = element('details', 'demo-contact');
+  contact.append(element('summary', 'button primary', 'Տեսնել փորձնական կոնտակտը'), element('p', '', address));
+  details.append(contact);
+  profileContent.replaceChildren(cover(profile, true), details);
   profileDialog.showModal();
 }
 
@@ -120,30 +90,19 @@ function card(profile) {
 
 function renderDirectory() {
   const needle = search.value.trim().toLocaleLowerCase('hy');
+  const profiles = myProfile?.published ? [myProfile, ...demoProfiles] : demoProfiles;
   const filtered = profiles.filter(({ city, name }) =>
     (!cityFilter.value || cityFilter.value === city) && name.toLocaleLowerCase('hy').includes(needle));
   cards.replaceChildren(...filtered.map(card));
   empty.hidden = filtered.length > 0;
-  empty.textContent = directoryError || (profiles.length > 0 ? 'Ոչինչ չի գտնվել։ Փոխիր որոնումը կամ քաղաքը։' : 'Դեռ հրապարակված պրոֆիլներ չկան։');
-  resultCount.textContent = directoryError || `Գտնվել է ${filtered.length} պրոֆիլ։`;
+  empty.textContent = 'Ոչինչ չի գտնվել։ Փոխիր որոնումը կամ քաղաքը։';
+  resultCount.textContent = `${filtered.length} պրոֆիլ`;
 }
 
 function renderAccount() {
-  accountButton.hidden = preview || Boolean(myProfile);
   for (const button of registerButtons) {
     button.firstChild.textContent = myProfile ? 'Իմ պրոֆիլը ' : 'Ստեղծել պրոֆիլ ';
   }
-}
-
-async function refreshDirectory() {
-  directoryError = '';
-  try {
-    if (preview) profiles = [...(myProfile?.published ? [myProfile] : []), ...demoProfiles];
-    else ({ profiles } = await request('profiles'));
-  } catch (error) {
-    directoryError = error.message;
-  }
-  renderDirectory();
 }
 
 function showError(place, message = '') {
@@ -163,15 +122,12 @@ function openEditor() {
   editorForm.reset();
   showError(editorError);
   document.querySelector('#editor-title').textContent = myProfile ? 'Իմ պրոֆիլը' : 'Ստեղծել պրոֆիլ';
-  signupFields.hidden = preview || Boolean(myProfile);
-  fields.email.required = fields.password.required = !signupFields.hidden;
   document.querySelector('#adult-row').hidden = Boolean(myProfile);
   fields.adult.required = !myProfile;
   document.querySelector('#remove-photo-row').hidden = !myProfile?.photo;
   saveButton.textContent = myProfile ? 'Պահպանել' : 'Հրապարակել';
   toggleButton.hidden = !myProfile;
   toggleButton.textContent = myProfile?.published ? 'Թաքցնել պրոֆիլը' : 'Հրապարակել պրոֆիլը';
-  signoutButton.hidden = preview || !myProfile;
   if (myProfile) {
     for (const key of ['name', 'age', 'city', 'bio', 'contactType', 'contact']) fields[key].value = myProfile[key];
   }
@@ -210,14 +166,18 @@ function savePreview(profile) {
   myProfile = profile;
 }
 
-async function runForm(button, message, work) {
-  const controls = button.form === editorForm ? [saveButton, toggleButton, signoutButton] : [button];
+async function updatePreview(work) {
+  const controls = [saveButton, toggleButton];
   controls.forEach(control => { control.disabled = true; });
-  showError(message);
+  showError(editorError);
   try {
-    await work();
+    const message = await work();
+    editorDialog.close();
+    renderAccount();
+    renderDirectory();
+    notify(message);
   } catch (error) {
-    showError(message, error.message);
+    showError(editorError, error.message);
   } finally {
     controls.forEach(control => { control.disabled = false; });
   }
@@ -225,61 +185,19 @@ async function runForm(button, message, work) {
 
 editorForm.addEventListener('submit', event => {
   event.preventDefault();
-  runForm(saveButton, editorError, async () => {
+  updatePreview(async () => {
     const inputs = new FormData(editorForm);
     const profile = normalizeProfile({ ...Object.fromEntries(inputs), photo: await readPhoto(inputs.get('photo')) });
-    if (preview) {
-      savePreview({ ...profile, id: 'local-profile', published: myProfile?.published ?? true });
-    } else if (myProfile) {
-      ({ profile: myProfile } = await request('profile', 'PUT', profile));
-    } else {
-      ({ profile: myProfile } = await request('register', 'POST', {
-        profile, email: inputs.get('email'), password: inputs.get('password'), adult: fields.adult.checked,
-      }));
-    }
-    editorDialog.close();
-    renderAccount();
-    await refreshDirectory();
-    notify('Պրոֆիլը պահպանվեց։');
+    savePreview({ ...profile, published: myProfile?.published ?? true });
+    return 'Պրոֆիլը պահպանվեց։';
   });
 });
 
 toggleButton.addEventListener('click', () => {
-  runForm(toggleButton, editorError, async () => {
-    if (!myProfile) return;
+  updatePreview(() => {
     const published = !myProfile.published;
-    if (preview) savePreview({ ...myProfile, published });
-    else ({ profile: myProfile } = await request('visibility', 'PUT', { published }));
-    editorDialog.close();
-    await refreshDirectory();
-    notify(published ? 'Պրոֆիլը հրապարակվեց։' : 'Պրոֆիլը թաքցվեց։');
-  });
-});
-
-accountButton.addEventListener('click', () => {
-  loginForm.reset();
-  showError(loginError);
-  loginDialog.showModal();
-});
-
-loginForm.addEventListener('submit', event => {
-  event.preventDefault();
-  runForm(loginForm.querySelector('button'), loginError, async () => {
-    ({ profile: myProfile } = await request('login', 'POST', Object.fromEntries(new FormData(loginForm))));
-    loginDialog.close();
-    loginForm.reset();
-    renderAccount();
-    openEditor();
-  });
-});
-
-signoutButton.addEventListener('click', () => {
-  runForm(signoutButton, editorError, async () => {
-    await request('logout', 'POST', {});
-    myProfile = null;
-    editorDialog.close();
-    renderAccount();
-    notify('Դուրս եկար հաշվից։');
+    savePreview({ ...myProfile, published });
+    return published ? 'Պրոֆիլը հրապարակվեց։' : 'Պրոֆիլը թաքցվեց։';
   });
 });
 
@@ -291,21 +209,12 @@ search.addEventListener('input', renderDirectory);
 cityFilter.addEventListener('change', renderDirectory);
 fields.contactType.addEventListener('change', updateContactField);
 registerButtons.forEach(button => button.addEventListener('click', openEditor));
-editorDialog.addEventListener('close', () => { fields.password.value = ''; });
 
-if (preview) {
-  document.querySelector('#preview-notice').hidden = false;
-  try {
-    const stored = JSON.parse(localStorage.getItem(storageKey));
-    if (stored) myProfile = { ...normalizeProfile(stored), id: 'local-profile', published: stored.published === true };
-  } catch {
-    // The sample directory remains usable if browser storage is unavailable or invalid.
-  }
-  renderAccount();
-  await refreshDirectory();
-} else {
-  await Promise.all([
-    refreshDirectory(),
-    request('session').then(data => { myProfile = data.profile; }).catch(() => {}).finally(renderAccount),
-  ]);
+try {
+  const stored = JSON.parse(localStorage.getItem(storageKey));
+  if (stored) myProfile = { ...normalizeProfile(stored), published: stored.published === true };
+} catch {
+  // The sample directory remains usable if browser storage is unavailable or invalid.
 }
+renderAccount();
+renderDirectory();

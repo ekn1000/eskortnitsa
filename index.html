@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="eskortnitsa-mode" content="preview">
   <meta name="description" content="Դիտիր էսկորտ պրոֆիլներ Հայաստանում և կապ հաստատիր անմիջապես։">
   <meta name="theme-color" content="#f8f3ef">
   <title>Eskortnitsa — էսկորտ պրոֆիլներ Հայաստանում</title>
@@ -16,7 +15,6 @@
       <a class="wordmark" href="./" aria-label="Eskortnitsa, գլխավոր էջ"><span class="brand-mark" aria-hidden="true">✦</span>eskortnitsa<span class="brand-dot">.</span></a>
       <nav aria-label="Գլխավոր մենյու">
         <a href="#profiles" class="nav-link">Պրոֆիլներ</a>
-        <button type="button" class="nav-link account-link" data-account hidden>Մուտք</button>
         <button type="button" class="button primary button-small" data-register>Ստեղծել պրոֆիլ</button>
       </nav>
     </div>
@@ -51,8 +49,10 @@
           </label>
         </div>
       </div>
-      <p class="notice" id="preview-notice" hidden><span aria-hidden="true">ⓘ</span> Փորձնական տարբերակ։ Քո ստեղծած պրոֆիլը երևում է միայն այս դիտարկիչում։</p>
-      <p class="sr-only" id="result-count" role="status">Պրոֆիլները բեռնվում են…</p>
+      <div class="directory-meta">
+        <p class="notice"><span aria-hidden="true">ⓘ</span> Ցուցադրական տարբերակ։ Պրոֆիլներն ու կոնտակտները հորինված են։</p>
+        <p class="result-count" id="result-count" role="status">Պրոֆիլները բեռնվում են…</p>
+      </div>
       <div class="cards" id="cards"></div>
       <p class="empty" id="empty" hidden></p>
       <noscript><p class="empty">Պրոֆիլները դիտելու համար միացրու JavaScript-ը։</p></noscript>
@@ -91,34 +91,17 @@
           <label>Կապի միջոց<select name="contactType"><option value="telegram">Telegram</option><option value="email">Էլ․ հասցե</option></select></label>
           <label><span id="contact-label">Telegram-ի անուն</span><input name="contact" required maxlength="160" placeholder="@username" autocapitalize="none" spellcheck="false"></label>
         </div>
-        <p class="field-note">Հրապարակված պրոֆիլում այս կոնտակտը հասանելի է այցելուներին։</p>
-        <div class="form-stack" id="signup-fields" hidden>
-          <label>Մուտքի էլ․ հասցե<input name="email" type="email" autocomplete="email" maxlength="160"></label>
-          <label>Գաղտնաբառ<input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128"></label>
-        </div>
+        <p class="field-note">Օգտագործիր հորինված կոնտակտ։ Պրոֆիլը կպահվի այս դիտարկիչում։</p>
         <label class="check" id="adult-row"><input name="adult" type="checkbox" required> Հաստատում եմ, որ 18 տարեկան կամ ավելի մեծ եմ։</label>
         <p class="form-error" id="editor-error" role="alert" hidden></p>
         <div class="dialog-actions">
           <button type="submit" class="button primary" id="save-profile">Հրապարակել</button>
           <button type="button" class="button outline" id="toggle-published" hidden></button>
-          <button type="button" class="button outline" id="signout" hidden>Դուրս գալ</button>
         </div>
       </form>
     </div>
   </dialog>
 
-  <dialog id="login-dialog" aria-labelledby="login-title">
-    <form method="dialog"><button class="close" aria-label="Փակել">×</button></form>
-    <div class="dialog-body">
-      <h2 id="login-title">Մուտք</h2>
-      <form id="login-form" class="form-stack">
-        <label>Էլ․ հասցե<input name="email" type="email" required maxlength="160" autocomplete="username"></label>
-        <label>Գաղտնաբառ<input name="password" type="password" required maxlength="128" autocomplete="current-password"></label>
-        <p class="form-error" id="login-error" role="alert" hidden></p>
-        <button type="submit" class="button primary">Մուտք գործել</button>
-      </form>
-    </div>
-  </dialog>
   <div id="toast" class="toast" role="status" hidden></div>
 </body>
 </html>
